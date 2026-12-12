@@ -9,6 +9,7 @@ import SwiftUI
                     .font(.system(size: 64))
                 Text("تم الربط بنجاح").font(.title)
             }
+            .padding()
         }
     }
 }
