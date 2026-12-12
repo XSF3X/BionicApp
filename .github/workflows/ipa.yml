@@ -1,0 +1,53 @@
+name: Build iPhone IPA
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native app
+        run: |
+          set -euo pipefail
+          app=Payload/BionicApp.app
+          mkdir -p "$app"
+          if [[ ! -f App.swift ]]; then
+            cat > App.swift <<'SWIFT'
+          import SwiftUI
+          @main struct BionicApp: App {
+              var body: some Scene {
+                  WindowGroup { Text("أهلًا بك في تطبيقي").font(.title) }
+              }
+          }
+          SWIFT
+          fi
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos swiftc -parse-as-library -O -target arm64-apple-ios16.0 -sdk "$sdk" App.swift -o "$app/BionicApp"
+          if codesign -d "$app/BionicApp" 2>/dev/null; then
+            codesign --remove-signature "$app/BionicApp"
+          fi
+          cat > "$app/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>com.xsf3x.bionicapp</string>
+          <key>CFBundleExecutable</key><string>BionicApp</string>
+          <key>CFBundleName</key><string>BionicApp</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+          <key>CFBundleVersion</key><string>1</string>
+          <key>CFBundleShortVersionString</key><string>1.0</string>
+          <key>MinimumOSVersion</key><string>16.0</string>
+          <key>UIDeviceFamily</key><array><integer>1</integer></array>
+          <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+          <key>UILaunchScreen</key><dict/>
+          </dict></plist>
+          PLIST
+          plutil -lint "$app/Info.plist"
+          zip -qr BionicApp.ipa Payload
+          unzip -t BionicApp.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-iPhone-IPA
+          path: BionicApp.ipa
+          if-no-files-found: error
