@@ -6,7 +6,7 @@ import SwiftUI
             VStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundColor(.green)
-                    .frame(width: 64, height: 64)
+                    .font(.system(size: 64))
                 Text("تم الربط بنجاح").font(.title)
             }
         }
